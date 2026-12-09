@@ -6,9 +6,10 @@
   <meta name="theme-color" content="#172637">
   <meta name="description" content="Rebuild your Complex Care study tables with drag-and-drop practice.">
   <title>Complex Care Final</title>
-  <link rel="stylesheet" href="./styles.css?v=2">
-  <script src="./tables.js?v=2" defer></script>
-  <script src="./game.js?v=2" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=3">
+  <script src="./tables.js?v=3" defer></script>
+  <script src="./notes.js?v=3" defer></script>
+  <script src="./game.js?v=3" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -18,7 +19,7 @@
         <span>Complex Care Final</span>
       </a>
       <div class="page-picker">
-        <label for="page-select">Study table</label>
+        <label for="page-select">Study page</label>
         <select id="page-select"></select>
       </div>
     </div>
@@ -27,7 +28,7 @@
     <div class="intro">
       <div>
         <h1 id="page-title"></h1>
-        <p class="instructions">Drag a pill into the matching cell, or select a pill and then select its cell.</p>
+        <p class="instructions" id="instructions"></p>
       </div>
       <div class="study-controls">
         <div class="progress-summary">
@@ -46,27 +47,32 @@
             <span class="remaining" id="remaining"></span>
           </div>
           <div id="sections" class="sections" role="group" aria-label="Answer bank section" hidden></div>
+          <div id="term-search" class="term-search" hidden>
+            <label for="search-terms">Find a term</label>
+            <input id="search-terms" type="search" placeholder="Search remaining terms" autocomplete="off">
+          </div>
         </div>
         <div class="bank-body" id="bank"></div>
       </aside>
-      <section class="board" aria-labelledby="page-title">
+      <section class="board" id="play-board" aria-labelledby="page-title">
         <div class="board-toolbar">
           <p id="feedback" role="status" aria-live="polite"></p>
         </div>
         <div class="table-scroll" id="table-scroll" tabindex="0" role="region" aria-label="Study table, scroll to view all columns">
           <table id="board"></table>
         </div>
+        <div id="note-cards" class="note-cards" hidden></div>
         <p class="table-note" id="table-note"></p>
       </section>
     </div>
   </main>
   <dialog id="reset-dialog" aria-labelledby="dialog-title">
     <form method="dialog">
-      <h2 id="dialog-title">Reset this table?</h2>
-      <p>Your answers on this table will be cleared.</p>
+      <h2 id="dialog-title">Reset this page?</h2>
+      <p>Your progress on this page will be cleared.</p>
       <div class="dialog-buttons">
         <button type="submit" value="cancel" autofocus>Cancel</button>
-        <button type="submit" value="reset" class="primary">Reset table</button>
+        <button id="confirm-reset" type="submit" value="reset" class="primary">Reset table</button>
       </div>
     </form>
   </dialog>

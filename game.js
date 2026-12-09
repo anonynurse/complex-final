@@ -1,9 +1,14 @@
 "use strict";
 
 const pageSelect = document.querySelector("#page-select");
+const board = document.querySelector("#play-board");
+const tableScroll = document.querySelector("#table-scroll");
 const table = document.querySelector("#board");
+const notes = document.querySelector("#note-cards");
 const bank = document.querySelector("#bank");
 const filters = document.querySelector("#sections");
+const termSearch = document.querySelector("#term-search");
+const searchTerms = document.querySelector("#search-terms");
 const feedback = document.querySelector("#feedback");
 const progress = document.querySelector("#progress");
 const reset = document.querySelector("#reset");
@@ -18,6 +23,14 @@ for (const { id, title } of studyTables) {
   pageSelect.add(new Option(title, id));
 }
 
+function shuffle(items) {
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+  return items;
+}
+
 function createGame(page) {
   const cells = new Map();
   const tokens = new Map();
@@ -26,7 +39,7 @@ function createGame(page) {
   if (page.sectionFilters === "rows") sections.push(...page.rows.map(({ heading }) => heading));
   page.rows.forEach((row, rowIndex) => row.cells.forEach((answers, columnIndex) => {
     const id = `${rowIndex}-${columnIndex}`;
-    const label = `${row.heading}, ${page.headers[columnIndex + 1]}`;
+    const label = page.layout === "notes" ? row.heading : `${row.heading}, ${page.headers[columnIndex + 1]}`;
     const sectionIndex = filterByColumn ? columnIndex : rowIndex;
     const cellTokens = answers.map((text, i) => {
       const token = { id: `${id}-${i}`, text, sectionIndex };
@@ -36,11 +49,8 @@ function createGame(page) {
     cells.set(id, { id, label, tokens: cellTokens });
   }));
 
-  const order = [...new Set([...tokens.values()].map(({ text }) => text))];
-  for (let i = order.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [order[i], order[j]] = [order[j], order[i]];
-  }
+  const order = shuffle([...new Set([...tokens.values()].map(({ text }) => text))]);
+  const noteOrder = page.layout === "notes" ? shuffle([...cells.values()]) : [];
   const placed = new Set();
   try {
     const saved = JSON.parse(localStorage.getItem(storagePrefix + page.id) || "[]");
@@ -50,7 +60,7 @@ function createGame(page) {
   } catch {
     // The current session still works when browser storage is unavailable.
   }
-  return { page, cells, tokens, order, placed, sections, section: sections.length ? 0 : null };
+  return { page, cells, tokens, order, noteOrder, placed, sections, section: sections.length ? 0 : null };
 }
 
 function node(tag, className, text) {
@@ -68,12 +78,37 @@ function status(message, state = "") {
 function renderPage() {
   game = games.get(location.hash.slice(1)) || games.values().next().value;
   const { page } = game;
+  const isNotes = page.layout === "notes";
   selected = null;
   dragged = null;
   pageSelect.value = page.id;
   document.querySelector("#page-title").textContent = page.title;
-  document.querySelector("#table-note").textContent = page.note;
-  document.querySelector("#table-scroll").scrollLeft = 0;
+  document.querySelector("#instructions").textContent = isNotes
+    ? "Drag a term onto its description, or select the term and then its description."
+    : "Drag a pill into the matching cell, or select a pill and then select its cell.";
+  document.querySelector("#progress-label").textContent = isNotes ? "Matches" : "Table progress";
+  document.querySelector("#bank-title").textContent = isNotes ? "Term bank" : "Answer bank";
+  document.querySelector("#confirm-reset").textContent = isNotes ? "Reset notes" : "Reset table";
+  const tableNote = document.querySelector("#table-note");
+  tableNote.textContent = page.note ?? "";
+  tableNote.hidden = isNotes;
+  tableScroll.hidden = isNotes;
+  notes.hidden = !isNotes;
+  searchTerms.value = "";
+  if (isNotes) {
+    table.replaceChildren();
+    renderNotes();
+  } else {
+    notes.replaceChildren();
+    renderTable(page);
+  }
+  renderFilters();
+  renderBank();
+  renderProgress();
+  readyStatus();
+}
+
+function renderTable(page) {
   table.dataset.page = page.id;
 
   const widths = node("colgroup");
@@ -103,10 +138,21 @@ function renderPage() {
     });
   });
   table.replaceChildren(widths, header, body);
-  renderFilters();
-  renderBank();
-  renderProgress();
-  readyStatus();
+  tableScroll.scrollLeft = 0;
+}
+
+function renderNotes() {
+  const cards = [];
+  for (const cell of game.noteOrder) {
+    if (game.placed.has(cell.tokens[0].id)) continue;
+    const card = node("div", "note-card");
+    card.dataset.cell = cell.id;
+    const target = node("button", "target note-target", cell.label);
+    target.type = "button";
+    card.append(target);
+    cards.push(card);
+  }
+  notes.replaceChildren(...(cards.length ? cards : [node("p", "notes-complete", "You matched every term.")]));
 }
 
 function renderCell(td) {
@@ -156,17 +202,25 @@ function renderFilters() {
   });
 }
 
-function renderBank() {
+function renderBank(clearEmptySearch = false) {
   const counts = new Map();
   for (const token of game.tokens.values()) {
     if (game.placed.has(token.id) || (game.section !== null && game.section !== token.sectionIndex)) continue;
     counts.set(token.text, (counts.get(token.text) || 0) + 1);
   }
 
+  const isNotes = game.page.layout === "notes";
+  termSearch.hidden = !isNotes || counts.size === 0;
+  let query = searchTerms.value.trim().toLowerCase();
+  if (query && clearEmptySearch && ![...counts.keys()].some((text) => text.toLowerCase().includes(query))) {
+    searchTerms.value = "";
+    query = "";
+    bank.scrollTop = 0;
+  }
   const pills = [];
   for (const text of game.order) {
     const count = counts.get(text);
-    if (!count) continue;
+    if (!count || (query && !text.toLowerCase().includes(query))) continue;
     const button = node("button", "pill", text);
     button.type = "button";
     button.draggable = true;
@@ -182,7 +236,10 @@ function renderBank() {
   }
   const count = [...counts.values()].reduce((total, value) => total + value, 0);
   document.querySelector("#remaining").textContent = `${count} left`;
-  const message = game.placed.size === game.tokens.size ? "Table complete." : "Section complete. Choose another section.";
+  let message;
+  if (game.placed.size === game.tokens.size) message = isNotes ? "All terms matched." : "Table complete.";
+  else if (query) message = "No remaining terms match your search.";
+  else message = "Section complete. Choose another section.";
   bank.replaceChildren(...(pills.length ? pills : [node("p", "pill-empty", message)]));
 }
 
@@ -195,11 +252,12 @@ function renderProgress() {
 }
 
 function readyStatus() {
+  const isNotes = game.page.layout === "notes";
   if (game.placed.size === game.tokens.size) {
-    status("Table complete. Reset to practice again.", "correct");
+    status(isNotes ? "Notes complete. Reset to practice again." : "Table complete. Reset to practice again.", "correct");
     return;
   }
-  status("Select an answer pill to begin.");
+  status(isNotes ? "Select a term to begin." : "Select an answer pill to begin.");
 }
 
 function selectPill(value) {
@@ -207,7 +265,7 @@ function selectPill(value) {
   for (const pill of bank.querySelectorAll(".pill")) {
     pill.setAttribute("aria-pressed", String(pill.dataset.answer === selected));
   }
-  if (selected) status("Answer selected. Choose its cell.");
+  if (selected) status(game.page.layout === "notes" ? `Selected “${selected}”. Choose its description.` : "Answer selected. Choose its cell.");
   else readyStatus();
 }
 
@@ -219,16 +277,17 @@ function saveProgress() {
   }
 }
 
-function place(td, answer, fromKeyboard = false) {
+function place(field, answer, fromKeyboard = false) {
   if (!answer) {
     readyStatus();
     return;
   }
-  const cell = game.cells.get(td.dataset.cell);
+  const isNotes = game.page.layout === "notes";
+  const cell = game.cells.get(field.dataset.cell);
   const match = cell.tokens.find((token) => token.text === answer && !game.placed.has(token.id));
-  const target = td.querySelector(".target");
+  const target = field.querySelector(".target");
   if (!match) {
-    status(`Try again. That answer doesn’t belong in ${cell.label}.`, "wrong");
+    status(isNotes ? "Try again. That term doesn’t match this description." : `Try again. That answer doesn’t belong in ${cell.label}.`, "wrong");
     target?.classList.add("wrong");
     setTimeout(() => target?.classList.remove("wrong"), 600);
     return;
@@ -236,11 +295,21 @@ function place(td, answer, fromKeyboard = false) {
   game.placed.add(match.id);
   selected = null;
   saveProgress();
-  renderCell(td);
-  renderBank();
+  const complete = game.placed.size === game.tokens.size;
+  let nextTarget;
+  if (isNotes) {
+    if (fromKeyboard) nextTarget = (field.nextElementSibling || field.previousElementSibling)?.querySelector(".target");
+    field.remove();
+    if (complete) renderNotes();
+  } else {
+    renderCell(field);
+    if (fromKeyboard) nextTarget = field.querySelector(".target") || table.querySelector(".target");
+  }
+  renderBank(isNotes);
   renderProgress();
-  if (fromKeyboard) (td.querySelector(".target") || table.querySelector(".target") || reset).focus();
-  if (game.placed.size === game.tokens.size) readyStatus();
+  if (fromKeyboard) (nextTarget || reset).focus();
+  if (complete) readyStatus();
+  else if (isNotes) status(`Correct. Matched ${answer}.`, "correct");
   else status(`Correct. Added to ${cell.label}.`, "correct");
 }
 
@@ -265,6 +334,10 @@ filters.addEventListener("click", (event) => {
 filters.addEventListener("change", (event) => {
   if (event.target.matches(".system-filter")) changeSection(event.target.value);
 });
+searchTerms.addEventListener("input", () => {
+  bank.scrollTop = 0;
+  renderBank();
+});
 bank.addEventListener("click", (event) => {
   const pill = event.target.closest(".pill");
   if (pill) selectPill(pill.dataset.answer === selected ? null : pill.dataset.answer);
@@ -279,30 +352,30 @@ bank.addEventListener("dragstart", (event) => {
 });
 bank.addEventListener("dragend", () => {
   dragged = null;
-  table.querySelector(".drag-over")?.classList.remove("drag-over");
+  board.querySelector(".drag-over")?.classList.remove("drag-over");
 });
-table.addEventListener("click", (event) => {
+board.addEventListener("click", (event) => {
   const target = event.target.closest(".target");
-  if (target) place(target.closest("td"), selected, event.detail === 0);
+  if (target) place(target.closest("[data-cell]"), selected, event.detail === 0);
 });
-table.addEventListener("dragover", (event) => {
-  const target = event.target.closest("td")?.querySelector(".target");
+board.addEventListener("dragover", (event) => {
+  const target = event.target.closest("[data-cell]")?.querySelector(".target");
   if (!target || !dragged) return;
   event.preventDefault();
   event.dataTransfer.dropEffect = "move";
-  table.querySelector(".drag-over")?.classList.remove("drag-over");
+  board.querySelector(".drag-over")?.classList.remove("drag-over");
   target.classList.add("drag-over");
 });
-table.addEventListener("dragleave", (event) => {
-  const td = event.target.closest("td");
-  if (td && !td.contains(event.relatedTarget)) td.querySelector(".drag-over")?.classList.remove("drag-over");
+board.addEventListener("dragleave", (event) => {
+  const field = event.target.closest("[data-cell]");
+  if (field && !field.contains(event.relatedTarget)) field.querySelector(".drag-over")?.classList.remove("drag-over");
 });
-table.addEventListener("drop", (event) => {
-  const td = event.target.closest("td");
-  if (!td?.querySelector(".target") || !dragged) return;
+board.addEventListener("drop", (event) => {
+  const field = event.target.closest("[data-cell]");
+  if (!field?.querySelector(".target") || !dragged) return;
   event.preventDefault();
-  td.querySelector(".drag-over")?.classList.remove("drag-over");
-  place(td, dragged);
+  field.querySelector(".drag-over")?.classList.remove("drag-over");
+  place(field, dragged);
   dragged = null;
 });
 document.addEventListener("keydown", (event) => {
@@ -316,6 +389,6 @@ dialog.addEventListener("close", () => {
   game.section = game.sections.length ? 0 : null;
   saveProgress();
   renderPage();
-  status("Table reset. Select an answer pill to begin.");
+  status(game.page.layout === "notes" ? "Notes reset. Select a term to begin." : "Table reset. Select an answer pill to begin.");
 });
 renderPage();

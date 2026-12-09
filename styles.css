@@ -62,6 +62,8 @@ h2 { font-size: 1.05rem; }
 .filter[aria-pressed="true"] { border-color: #acbff0; background: var(--soft-blue); color: #244a9b; font-weight: 640; }
 .system-filter-control { display: grid; gap: 4px; width: 100%; color: var(--ink-muted); font-size: .875rem; }
 .system-filter { min-width: 0; width: 100%; border: 1px solid #acbff0; border-radius: 7px; padding: 6px 8px; color: #244a9b; background: var(--soft-blue); }
+.term-search { display: grid; gap: 4px; margin-top: 10px; color: var(--ink-muted); font-size: .875rem; }
+.term-search input { width: 100%; min-width: 0; border: 1px solid #b7c6db; border-radius: 8px; padding: 7px 9px; color: #203048; background: #f8fafd; font: inherit; }
 .bank-body { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; overflow: auto; padding: 13px; }
 .pill {
   max-width: 100%; display: inline-flex; align-items: center; gap: 7px; text-align: left; padding: 6px 10px;
@@ -95,6 +97,9 @@ td { padding: 6px; }
 }
 .target:hover, .target.drag-over { border-color: #5578cf; background: #eaf0ff; color: var(--blue); }
 .target.wrong { border-color: #ba5148; background: #fff0ed; color: #a3362c; }
+.note-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 0 12px 12px; }
+.note-target { height: 100%; min-height: 70px; padding: 12px 14px; justify-content: flex-start; color: #263a54; font-size: 1rem; line-height: 1.45; text-align: left; overflow-wrap: anywhere; }
+.notes-complete { grid-column: 1 / -1; padding: 16px; border-radius: 8px; background: #edf8f3; color: var(--green); font-weight: 650; }
 .placed {
   display: block; border: 1px solid #bde3d4; border-radius: 7px; padding: 6px 4px;
   margin-bottom: 5px; background: #edf8f3; color: #18523e; font-size: .875rem; line-height: 1.32;
@@ -114,6 +119,8 @@ dialog p { margin-block: 8px 18px; color: var(--ink-muted); }
   .bank-header { padding: 9px 12px 7px; }
   .bank-body { padding: 8px 12px; }
   .sections { margin-top: 6px; }
+  .note-cards { grid-template-columns: minmax(0, 1fr); }
+  .term-search input { font-size: 1rem; }
   .intro { align-items: start; flex-direction: column; gap: 14px; margin-bottom: 16px; }
   .shell { padding-block: 20px; }
 }
