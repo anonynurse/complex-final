@@ -203,7 +203,7 @@ const studyTables = [
       28,
       28
     ],
-    "sectionFilters": true,
+    "sectionFilters": "rows",
     "rows": [
       {
         "heading": "What you see",
@@ -295,5 +295,96 @@ const studyTables = [
       }
     ],
     "note": "SIRS = systemic inflammatory response syndrome."
+  },
+  {
+    "id": "shock-by-system",
+    "title": "Shock by System",
+    "headers": [
+      "Shock type",
+      "Cardiovascular system",
+      "Respiratory system",
+      "Renal system",
+      "Skin",
+      "Neurological system",
+      "Gastrointestinal system",
+      "Diagnostic findings"
+    ],
+    "widths": [13, 14, 14, 9, 10, 13, 12, 15],
+    "sectionFilters": "columns",
+    "rows": [
+      {
+        "heading": "Cardiogenic shock",
+        "cells": [
+          ["Tachycardia", "Decreased BP", "Decreased SV and CO", "Increased SVR, PAWP, and CVP", "Decreased capillary refill"],
+          ["Tachypnea", "Crackles", "Cyanosis"],
+          ["Increased sodium and water retention", "Decreased renal blood flow", "Decreased urine output"],
+          ["Pallor", "Cool, clammy skin"],
+          ["Decreased cerebral perfusion with anxiety, confusion, and agitation"],
+          ["Decreased bowel sounds", "Nausea and vomiting"],
+          ["Increased cardiac biomarkers", "Increased B-type natriuretic peptide (BNP)", "Increased blood glucose", "Increased BUN", "ECG findings such as dysrhythmias", "Echocardiogram findings such as left ventricular dysfunction", "Chest X-ray findings such as pulmonary infiltrates"]
+        ]
+      },
+      {
+        "heading": "Hypovolemic shock",
+        "cells": [
+          ["Tachycardia", "Decreased preload", "Decreased CO, CVP, and PAWP", "Increased SVR", "Decreased capillary refill"],
+          ["Tachypnea progressing to bradypnea (late)"],
+          ["Decreased urine output"],
+          ["Pallor", "Cool, clammy skin"],
+          ["Decreased cerebral perfusion with anxiety, confusion, and agitation"],
+          ["Absent bowel sounds"],
+          ["Decreased hematocrit", "Decreased hemoglobin", "Increased lactate", "Increased urine specific gravity", "Electrolyte changes"]
+        ]
+      },
+      {
+        "heading": "Neurogenic shock",
+        "cells": [
+          ["Bradycardia", "Decreased BP", "Decreased CO, CVP, and SVR", "Decreased or increased temperature"],
+          ["Respiratory dysfunction related to the level of injury"],
+          ["Bladder dysfunction"],
+          ["Decreased skin perfusion", "Cool or warm skin", "Dry skin"],
+          ["Flaccid paralysis below the level of the lesion", "Loss of reflex activity"],
+          ["Bowel dysfunction"],
+          []
+        ]
+      },
+      {
+        "heading": "Anaphylactic shock",
+        "cells": [
+          ["Tachycardia", "Increased CO", "Decreased CVP and PAWP", "Chest pain", "Third spacing of fluid"],
+          ["Shortness of breath", "Edema of the larynx and epiglottis", "Wheezing", "Stridor", "Rhinitis"],
+          ["Incontinence"],
+          ["Flushing", "Pruritus", "Urticaria", "Angioedema"],
+          ["Anxiety", "Feeling of impending doom", "Confusion", "Decreased LOC", "Metallic taste"],
+          ["Cramping", "Abdominal pain", "Nausea", "Vomiting", "Diarrhea"],
+          ["Sudden onset", "History of allergies", "Exposure to contrast media"]
+        ]
+      },
+      {
+        "heading": "Septic shock",
+        "cells": [
+          ["Tachycardia", "Decreased or increased temperature", "Myocardial dysfunction", "Biventricular dilation", "Decreased ejection fraction"],
+          ["Hyperventilation", "Crackles", "Respiratory alkalosis progressing to respiratory acidosis", "Hypoxemia", "Respiratory failure", "ARDS", "Pulmonary hypertension"],
+          ["Decreased urine output"],
+          ["Warm and flushed skin becoming cool and mottled (late)"],
+          ["Change in mental status (e.g., confusion)", "Agitation", "Coma (late)"],
+          ["GI bleeding", "Paralytic ileus"],
+          ["Increased or decreased WBC count", "Decreased platelets", "Increased lactate", "Increased blood glucose", "Increased procalcitonin", "Increased urine specific gravity", "Decreased urine sodium", "Positive blood cultures"]
+        ]
+      },
+      {
+        "heading": "Obstructive shock",
+        "cells": [
+          ["Tachycardia", "Decreased BP", "Decreased preload", "Decreased CO", "Increased SVR and CVP"],
+          ["Tachypnea progressing to bradypnea (late)", "Shortness of breath"],
+          ["Decreased urine output"],
+          ["Pallor", "Cool, clammy skin"],
+          ["Decreased cerebral perfusion with anxiety, confusion, and agitation"],
+          ["Decreased to absent bowel sounds"],
+          ["Findings specific to the cause of obstruction"]
+        ]
+      }
+    ],
+    "note": "Adapted from Table 69.4, “Clinical Presentation in the Major Types of Shock,” p. 1733. A dash marks a blank cell in the source.\nARDS = acute respiratory distress syndrome • BP = blood pressure • BUN = blood urea nitrogen • CO = cardiac output • CVP = central venous pressure • ECG = electrocardiogram • GI = gastrointestinal • LOC = level of consciousness • PAWP = pulmonary artery wedge pressure • SV = stroke volume • SVR = systemic vascular resistance • WBC = white blood cell"
   }
 ];

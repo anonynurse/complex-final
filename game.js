@@ -21,11 +21,15 @@ for (const { id, title } of studyTables) {
 function createGame(page) {
   const cells = new Map();
   const tokens = new Map();
+  const filterByColumn = page.sectionFilters === "columns";
+  const sections = filterByColumn ? page.headers.slice(1) : [];
+  if (page.sectionFilters === "rows") sections.push(...page.rows.map(({ heading }) => heading));
   page.rows.forEach((row, rowIndex) => row.cells.forEach((answers, columnIndex) => {
     const id = `${rowIndex}-${columnIndex}`;
     const label = `${row.heading}, ${page.headers[columnIndex + 1]}`;
+    const sectionIndex = filterByColumn ? columnIndex : rowIndex;
     const cellTokens = answers.map((text, i) => {
-      const token = { id: `${id}-${i}`, text, rowIndex };
+      const token = { id: `${id}-${i}`, text, sectionIndex };
       tokens.set(token.id, token);
       return token;
     });
@@ -46,7 +50,7 @@ function createGame(page) {
   } catch {
     // The current session still works when browser storage is unavailable.
   }
-  return { page, cells, tokens, order, placed, section: page.sectionFilters ? 0 : null };
+  return { page, cells, tokens, order, placed, sections, section: sections.length ? 0 : null };
 }
 
 function node(tag, className, text) {
@@ -107,6 +111,12 @@ function renderPage() {
 
 function renderCell(td) {
   const cell = game.cells.get(td.dataset.cell);
+  if (cell.tokens.length === 0) {
+    const blank = node("span", "blank-cell", "—");
+    blank.title = "Blank in the source table";
+    td.replaceChildren(blank);
+    return;
+  }
   const placed = cell.tokens.filter((token) => game.placed.has(token.id));
   const remaining = cell.tokens.length - placed.length;
   td.replaceChildren(...placed.map(({ text }) => node("span", "placed", text)));
@@ -119,13 +129,25 @@ function renderCell(td) {
 }
 
 function renderFilters() {
-  const { page } = game;
-  filters.hidden = !page.sectionFilters;
+  const { page, sections } = game;
+  filters.hidden = sections.length === 0;
   filters.replaceChildren();
-  if (!page.sectionFilters) return;
-  const sections = [...page.rows.map(({ heading }) => heading), "All"];
-  sections.forEach((label, index) => {
-    const section = index < page.rows.length ? index : null;
+  if (sections.length === 0) return;
+  if (page.sectionFilters === "columns") {
+    const control = node("div", "system-filter-control");
+    const label = node("label", "", "Filter by system");
+    const select = node("select", "system-filter");
+    select.id = "system-filter";
+    label.htmlFor = select.id;
+    sections.forEach((section, index) => select.add(new Option(section, index)));
+    select.add(new Option("All systems", ""));
+    select.value = game.section ?? "";
+    control.append(label, select);
+    filters.append(control);
+    return;
+  }
+  [...sections, "All"].forEach((label, index) => {
+    const section = index < sections.length ? index : null;
     const button = node("button", "filter", label);
     button.type = "button";
     button.dataset.section = section ?? "";
@@ -137,7 +159,7 @@ function renderFilters() {
 function renderBank() {
   const counts = new Map();
   for (const token of game.tokens.values()) {
-    if (game.placed.has(token.id) || (game.section !== null && game.section !== token.rowIndex)) continue;
+    if (game.placed.has(token.id) || (game.section !== null && game.section !== token.sectionIndex)) continue;
     counts.set(token.text, (counts.get(token.text) || 0) + 1);
   }
 
@@ -224,16 +246,24 @@ function place(td, answer, fromKeyboard = false) {
 
 pageSelect.addEventListener("change", () => { location.hash = pageSelect.value; });
 window.addEventListener("hashchange", renderPage);
-filters.addEventListener("click", (event) => {
-  const button = event.target.closest(".filter");
-  if (!button) return;
-  game.section = button.dataset.section === "" ? null : Number(button.dataset.section);
+
+function changeSection(value) {
+  game.section = value === "" ? null : Number(value);
   selected = null;
-  renderFilters();
-  filters.querySelector('[aria-pressed="true"]').focus();
   bank.scrollTop = 0;
   renderBank();
   readyStatus();
+}
+
+filters.addEventListener("click", (event) => {
+  const button = event.target.closest(".filter");
+  if (!button) return;
+  changeSection(button.dataset.section);
+  renderFilters();
+  filters.querySelector('[aria-pressed="true"]').focus();
+});
+filters.addEventListener("change", (event) => {
+  if (event.target.matches(".system-filter")) changeSection(event.target.value);
 });
 bank.addEventListener("click", (event) => {
   const pill = event.target.closest(".pill");
@@ -283,7 +313,7 @@ dialog.addEventListener("close", () => {
   if (dialog.returnValue !== "reset") return;
   dialog.returnValue = "";
   game.placed.clear();
-  game.section = game.page.sectionFilters ? 0 : null;
+  game.section = game.sections.length ? 0 : null;
   saveProgress();
   renderPage();
   status("Table reset. Select an answer pill to begin.");
